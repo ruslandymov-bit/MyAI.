@@ -1,0 +1,48 @@
+
+name: MyAI iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Extract MyAI project
+        run: |
+          unzip -q MyAI_v7_Xcode_GitHub_Actions.zip -d extracted
+
+      - name: Generate Xcode project
+        run: |
+          cd extracted
+          xcodegen generate
+
+      - name: Build iOS Simulator
+        run: |
+          cd extracted
+          xcodebuild \
+            -project MyAI.xcodeproj \
+            -scheme MyAI \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload build artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyAI-iOS-Build
+          path: extracted/build/DerivedData/Build/Products/Debug-iphonesimulator/
+          if-no-files-found: warn
